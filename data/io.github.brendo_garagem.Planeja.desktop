@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Planejá
+Comment=Planner semanal que aprende a sua rotina
+Exec=planeja
+Icon=io.github.brendo_garagem.Planeja
+Terminal=false
+Categories=Office;Calendar;
+Keywords=planeja;planejar;planner;planer;agenda;rotina;tarefas;semana;
+StartupNotify=true

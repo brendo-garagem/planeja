@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.brendo_garagem.Planeja</id>
+  <name>Planejá</name>
+  <summary>Planner semanal que aprende a sua rotina</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.brendo_garagem">
+    <name>Brendo</name>
+  </developer>
+
+  <description>
+    <p>
+      O Planejá organiza a semana da casa e da rotina em sete colunas. Você cadastra as
+      atividades fixas uma vez (cozinhar, limpar a casa, lavar o banheiro, mercado…), cada
+      uma com a sua duração, e monta a semana com poucos cliques.
+    </p>
+    <p>
+      A partir da segunda semana, o Planejá aprende os horários em que você costuma fazer
+      cada coisa e sugere a semana pronta. É só revisar e confirmar.
+    </p>
+    <ul>
+      <li>Atividades fixas com duração e cor próprias</li>
+      <li>Semana em grade, com o dia de hoje em destaque</li>
+      <li>Sugestão da semana a partir do seu histórico, com aviso de conflito de horário</li>
+      <li>Blocos feitos e pulados, com Desfazer</li>
+      <li>Tudo fica no seu computador: sem conta, sem nuvem</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">io.github.brendo_garagem.Planeja.desktop</launchable>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>A semana com o dia de hoje em destaque</caption>
+      <image>https://raw.githubusercontent.com/brendo-garagem/planeja/main/data/screenshots/semana.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Sugestões da semana: tudo pré-marcado, só confirmar</caption>
+      <image>https://raw.githubusercontent.com/brendo-garagem/planeja/main/data/screenshots/sugestoes.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Tema escuro</caption>
+      <image>https://raw.githubusercontent.com/brendo-garagem/planeja/main/data/screenshots/semana-escuro.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Atividades fixas</caption>
+      <image>https://raw.githubusercontent.com/brendo-garagem/planeja/main/data/screenshots/atividades.png</image>
+    </screenshot>
+  </screenshots>
+
+  <url type="homepage">https://github.com/brendo-garagem/planeja</url>
+  <url type="bugtracker">https://github.com/brendo-garagem/planeja/issues</url>
+  <url type="vcs-browser">https://github.com/brendo-garagem/planeja</url>
+
+  <categories>
+    <category>Office</category>
+    <category>Calendar</category>
+  </categories>
+  <keywords>
+    <keyword>planner</keyword>
+    <keyword>agenda</keyword>
+    <keyword>rotina</keyword>
+    <keyword>tarefas</keyword>
+    <keyword>semana</keyword>
+  </keywords>
+
+  <content_rating type="oars-1.1"/>
+
+  <requires>
+    <display_length compare="ge">1000</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#ffd23f</color>
+    <color type="primary" scheme_preference="dark">#131313</color>
+  </branding>
+
+  <releases>
+    <release version="0.1.0" date="2026-12-19">
+      <description>
+        <p>Primeira versão: semana em grade, atividades fixas e sugestão da semana a partir do histórico.</p>
+      </description>
+    </release>
+  </releases>
+</component>

@@ -1,0 +1,60 @@
+name: planeja
+title: Planejá
+base: core24
+version: '0.1.0'
+summary: Planner semanal que aprende a sua rotina
+description: |
+  O Planejá organiza a semana da casa e da rotina em sete colunas. Você cadastra
+  as atividades fixas uma vez (cozinhar, limpar a casa, lavar o banheiro,
+  mercado…), cada uma com a sua duração, e monta a semana com poucos cliques.
+
+  A partir da segunda semana, o Planejá aprende os horários em que você costuma
+  fazer cada coisa e sugere a semana pronta. É só revisar e confirmar.
+
+  Tudo fica no seu computador: sem conta e sem nuvem.
+license: GPL-3.0-or-later
+grade: stable
+confinement: strict
+icon: data/io.github.brendo_garagem.Planeja.svg
+website: https://github.com/brendo-garagem/planeja
+source-code: https://github.com/brendo-garagem/planeja
+issues: https://github.com/brendo-garagem/planeja/issues
+
+platforms:
+  amd64:
+  arm64:
+
+apps:
+  planeja:
+    command: usr/bin/python3 -m planeja
+    extensions: [gnome]
+    common-id: io.github.brendo_garagem.Planeja
+    desktop: usr/share/applications/io.github.brendo_garagem.Planeja.desktop
+    environment:
+      PYTHONPATH: $SNAP/app:$SNAP/usr/lib/python3/dist-packages
+
+parts:
+  # Python e PyGObject; GTK 4 e libadwaita vêm da extensão GNOME.
+  runtime:
+    plugin: nil
+    stage-packages:
+      - python3
+      - python3-gi
+
+  planeja:
+    plugin: dump
+    source: .
+    organize:
+      planeja: app/planeja
+      data/fonts: app/data/fonts
+      data/io.github.brendo_garagem.Planeja.svg: usr/share/icons/hicolor/scalable/apps/io.github.brendo_garagem.Planeja.svg
+      data/io.github.brendo_garagem.Planeja.desktop: usr/share/applications/io.github.brendo_garagem.Planeja.desktop
+      data/io.github.brendo_garagem.Planeja.metainfo.xml: usr/share/metainfo/io.github.brendo_garagem.Planeja.metainfo.xml
+    stage:
+      - app/planeja
+      - app/data/fonts
+      - usr/share/icons
+      - usr/share/applications
+      - usr/share/metainfo
+    prime:
+      - -app/planeja/**/__pycache__
