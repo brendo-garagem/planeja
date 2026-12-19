@@ -34,36 +34,40 @@ platforms:
   amd64:
   arm64:
 
+# O app é um GtkApplication com este ID (instância única, ações das notificações).
+# Num snap confinado o nome na sessão D-Bus precisa ser declarado aqui.
+slots:
+  planeja-dbus:
+    interface: dbus
+    bus: session
+    name: io.github.brendo_garagem.Planeja
+
 apps:
   planeja:
-    command: usr/bin/python3 -m planeja
+    command: bin/planeja
     extensions: [gnome]
     common-id: io.github.brendo_garagem.Planeja
     desktop: usr/share/applications/io.github.brendo_garagem.Planeja.desktop
     # "Abrir ao entrar no computador": o app grava este arquivo em
     # $SNAP_USER_DATA/.config/autostart quando a opção é ligada.
     autostart: io.github.brendo_garagem.Planeja.desktop
+    slots:
+      - planeja-dbus
     plugs:
       - audio-playback  # som dos lembretes
-      - network  # login (Supabase)
+      - network  # login com o Google (Firebase)
       - network-bind  # recebe a volta do navegador em 127.0.0.1 depois do login
       - password-manager-service  # guarda o login no chaveiro; sem ela, usa um arquivo protegido
-    environment:
-      PYTHONPATH: $SNAP/app:$SNAP/usr/lib/python3/dist-packages
 
 parts:
-  # Python e PyGObject; GTK 4 e libadwaita vêm da extensão GNOME.
-  runtime:
-    plugin: nil
-    stage-packages:
-      - python3
-      - python3-gi
-
+  # Python 3.12, PyGObject, GTK 4, libadwaita, GStreamer e libsecret vêm do runtime
+  # GNOME (extensão gnome). O pacote leva só o código, os dados e o lançador.
   planeja:
     plugin: dump
     source: .
     organize:
       planeja: app/planeja
+      snap/local/planeja: bin/planeja
       data/fonts: app/data/fonts
       data/sounds: app/data/sounds
       data/io.github.brendo_garagem.Planeja.svg: usr/share/icons/hicolor/scalable/apps/io.github.brendo_garagem.Planeja.svg
@@ -71,6 +75,7 @@ parts:
       data/io.github.brendo_garagem.Planeja.metainfo.xml: usr/share/metainfo/io.github.brendo_garagem.Planeja.metainfo.xml
     stage:
       - app/planeja
+      - bin/planeja
       - app/data/fonts
       - app/data/sounds
       - usr/share/icons
@@ -78,3 +83,12 @@ parts:
       - usr/share/metainfo
     prime:
       - -app/planeja/**/__pycache__
+    # No pacote os arquivos ficam com dono root; o cliente OAuth (0600 aqui, fora do Git)
+    # precisa ser legível para o app mostrar o login.
+    override-prime: |
+      craftctl default
+      if [ -f "$CRAFT_PRIME/app/planeja/oauth_client.json" ]; then
+        chmod 644 "$CRAFT_PRIME/app/planeja/oauth_client.json"
+      else
+        echo "AVISO: sem planeja/oauth_client.json, o pacote sai sem login" >&2
+      fi

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Inicia o Planejá com o Python 3.12 e o PyGObject do runtime GNOME (gnome-46-2404).
+# O snapcraft tira do pacote o que o runtime já traz, então o Python vem de lá.
+export PYTHONPATH="$SNAP/app:$SNAP/gnome-platform/usr/lib/python3/dist-packages${PYTHONPATH:+:$PYTHONPATH}"
+exec "$SNAP/gnome-platform/usr/bin/python3.12" -m planeja "$@"
