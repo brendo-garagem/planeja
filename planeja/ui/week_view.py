@@ -24,12 +24,8 @@ from planeja.timeutil import (
     weekday_name,
 )
 from planeja.ui.dialogs import EntryDialog, SuggestionsDialog
+from planeja.ui import motion
 from planeja.ui.style import current_palette
-
-
-def _clear(box: Gtk.Box) -> None:
-    while (child := box.get_first_child()) is not None:
-        box.remove(child)
 
 
 def _label(text: str = "", classes: list[str] | None = None, **kw) -> Gtk.Label:
@@ -43,15 +39,22 @@ class WeekView(Gtk.Box):
         self.week = week_start(dt.date.today())
         self.entries: list[Entry] = []
         self.habit_starts: dict[tuple[int, int], list[int]] = {}
+        self.highlight_ids: set[int] = set()  # blocos recém-criados: entram com animação
+        self._first_paint = True
+        self._stats_now = {"blocks": 0, "planned": 0, "done": 0}
+        self._stat_anims = {}
 
         # ----- barra: numeral da semana à esquerda, resumo e ações à direita -----
         bar = Gtk.Box(css_classes=["week-bar"])
 
         left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, valign=Gtk.Align.END, hexpand=True)
-        self.eyebrow = _label(classes=["eyebrow"])
-        self.numbers = _label(classes=["week-num"])
-        left.append(self.eyebrow)
-        left.append(self.numbers)
+        # Rótulo e numeral ficam em pilhas: ao trocar de semana o número "rola" (como um contador).
+        self.eyebrow_stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE,
+                                       transition_duration=motion.BASE, hhomogeneous=False, halign=Gtk.Align.START)
+        self.numbers_stack = Gtk.Stack(transition_duration=motion.BASE + 60, hhomogeneous=False,
+                                       vhomogeneous=True, halign=Gtk.Align.START)
+        left.append(self.eyebrow_stack)
+        left.append(self.numbers_stack)
 
         right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, valign=Gtk.Align.END, halign=Gtk.Align.END)
         stats = Gtk.Box(spacing=28, halign=Gtk.Align.END)
@@ -86,20 +89,23 @@ class WeekView(Gtk.Box):
         bar.append(right)
         self.append(bar)
 
-        # ----- grade -----
-        self.columns = Gtk.Box(homogeneous=True, css_classes=["week-grid"])
-        scroller = Gtk.ScrolledWindow(vexpand=True, child=self.columns)
+        # ----- grade: cada semana é uma página; trocar de semana desliza para o lado -----
+        self.pages = Gtk.Stack(transition_duration=motion.SLOW, hhomogeneous=True, vhomogeneous=False)
+        self.columns: Gtk.Box | None = None
+        scroller = Gtk.ScrolledWindow(vexpand=True, child=self.pages)
         self.append(scroller)
 
     # ---------- navegação ----------
 
     def shift(self, weeks: int) -> None:
         self.week += dt.timedelta(weeks=weeks)
-        self.refresh()
+        self.refresh(direction=weeks)
 
     def go_today(self) -> None:
-        self.week = week_start(dt.date.today())
-        self.refresh()
+        target = week_start(dt.date.today())
+        direction = (target - self.week).days // 7
+        self.week = target
+        self.refresh(direction=direction)
 
     # ---------- dados auxiliares ----------
 
@@ -124,7 +130,9 @@ class WeekView(Gtk.Box):
 
     # ---------- montagem ----------
 
-    def refresh(self) -> None:
+    def refresh(self, direction: int = 0) -> None:
+        """Remonta a semana. direction > 0: veio da seta "próxima" (desliza para a esquerda);
+        < 0: da "anterior"; 0: atualização no lugar, sem transição de página."""
         db = self.win.db
         end = self.week + dt.timedelta(days=6)
         self.entries = db.entries_between(self.week, end)
@@ -137,24 +145,96 @@ class WeekView(Gtk.Box):
             for h in learn_habits(history, self.week):
                 self.habit_starts[(h.activity_id, h.weekday)].append(h.start_min)
 
-        self.eyebrow.set_label(week_eyebrow(self.week))
-        self.numbers.set_label(week_numbers(self.week))
-        active = [e for e in self.entries if e.status != "skipped"]
-        self.stat_values["blocks"].set_label(str(len(active)))
-        self.stat_values["planned"].set_label(fmt_duration(sum(e.duration_min for e in active)) if active else "0h")
-        self.stat_values["done"].set_label(str(sum(1 for e in self.entries if e.status == "done")))
+        self._swap_label(self.eyebrow_stack, week_eyebrow(self.week), ["eyebrow"], direction, slide=False)
+        self._swap_label(self.numbers_stack, week_numbers(self.week), ["week-num"], direction, slide=True)
+        self._update_stats(animate=not self._first_paint)
 
         by_day: dict[dt.date, list[Entry]] = defaultdict(list)
         for e in self.entries:
             by_day[e.date].append(e)
 
-        _clear(self.columns)
+        # Cascata de entrada: na primeira pintura e ao trocar de semana; nas atualizações no
+        # lugar, só os blocos recém-criados (highlight_ids) entram animados.
+        animate_all = self._first_paint or direction != 0
+        grid = Gtk.Box(homogeneous=True, css_classes=["week-grid"])
         today = dt.date.today()
         for i in range(7):
             day = self.week + dt.timedelta(days=i)
-            self.columns.append(self._day_column(day, by_day.get(day, []), acts, day == today))
+            grid.append(self._day_column(day, by_day.get(day, []), acts, day == today, i, animate_all))
+        self.highlight_ids = set()
+        self._first_paint = False
+        self._show_page(grid, direction)
 
-    def _day_column(self, day: dt.date, entries: list[Entry], acts, is_today: bool) -> Gtk.Widget:
+    # ---------- transições ----------
+
+    def _show_page(self, grid: Gtk.Box, direction: int) -> None:
+        old = self.columns
+        self.columns = grid
+        self.pages.add_child(grid)
+        if old is None or direction == 0:
+            self.pages.set_transition_type(Gtk.StackTransitionType.NONE)
+        else:
+            self.pages.set_transition_type(Gtk.StackTransitionType.SLIDE_LEFT if direction > 0
+                                           else Gtk.StackTransitionType.SLIDE_RIGHT)
+        self.pages.set_visible_child(grid)
+        if old is not None:
+            self._remove_after_transition(self.pages, old)
+
+    def _swap_label(self, stack: Gtk.Stack, text: str, classes: list[str], direction: int, slide: bool) -> None:
+        current = stack.get_visible_child()
+        if current is not None and current.get_label() == text:
+            return
+        label = _label(text, classes)
+        stack.add_child(label)
+        if current is None or direction == 0:
+            stack.set_transition_type(Gtk.StackTransitionType.NONE)
+        elif slide:  # próxima semana: o número sobe; anterior: desce (odômetro)
+            stack.set_transition_type(Gtk.StackTransitionType.SLIDE_UP if direction > 0
+                                      else Gtk.StackTransitionType.SLIDE_DOWN)
+        else:
+            stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        stack.set_visible_child(label)
+        if current is not None:
+            self._remove_after_transition(stack, current)
+
+    @staticmethod
+    def _remove_after_transition(stack: Gtk.Stack, old: Gtk.Widget) -> None:
+        def done(*_a):
+            if stack.get_transition_running():
+                return
+            stack.disconnect(handler)
+            if old.get_parent() is stack:
+                stack.remove(old)
+
+        handler = stack.connect("notify::transition-running", done)
+        if not stack.get_transition_running():  # sem transição (NONE ou animações desligadas)
+            done()
+
+    # ---------- resumo (contadores) ----------
+
+    def _update_stats(self, animate: bool) -> None:
+        active = [e for e in self.entries if e.status != "skipped"]
+        values = {
+            "blocks": len(active),
+            "planned": sum(e.duration_min for e in active),
+            "done": sum(1 for e in self.entries if e.status == "done"),
+        }
+        fmt = {
+            "blocks": lambda v: str(int(v)),
+            "planned": lambda v: fmt_duration(int(round(v / 5) * 5)) if v >= 1 else "0h",
+            "done": lambda v: str(int(round(v))),
+        }
+        for key, end in values.items():
+            label, start = self.stat_values[key], self._stats_now[key]
+            self._stats_now[key] = end
+            if not animate:
+                label.set_label(fmt[key](end))
+                continue
+            self._stat_anims[key] = motion.count_to(
+                label, start, end, lambda v, lb=label, f=fmt[key]: lb.set_label(f(v)))
+
+    def _day_column(self, day: dt.date, entries: list[Entry], acts, is_today: bool,
+                    col_index: int = 0, animate: bool = False) -> Gtk.Widget:
         col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=["day-column"])
         col.set_size_request(150, -1)
 
@@ -171,10 +251,15 @@ class WeekView(Gtk.Box):
         col.append(head)
 
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=["day-body"])
-        for e in entries:
+        for row, e in enumerate(entries):
             act = acts.get(e.activity_id)
             if act:
-                body.append(self._card(e, act))
+                card = self._card(e, act)
+                if animate or e.id in self.highlight_ids:
+                    # onda diagonal: cada coluna e cada linha atrasam um passo (stagger do Framer)
+                    card.add_css_class("enter")
+                    card.add_css_class(motion.stagger_class(col_index + row))
+                body.append(card)
 
         add_btn = Gtk.Button(css_classes=["flat", "add-btn"], halign=Gtk.Align.START, tooltip_text=_("Adicionar bloco"))
         add_btn.set_child(Adw.ButtonContent(icon_name="list-add-symbolic", label=_("Adicionar")))
@@ -185,6 +270,13 @@ class WeekView(Gtk.Box):
 
     def _card(self, entry: Entry, act) -> Gtk.Widget:
         card = Gtk.Box(spacing=10, css_classes=["entry-card", f"act-{act.id}", entry.status])
+        card.set_cursor_from_name("pointer")  # mãozinha: o card inteiro é clicável
+        # "whileTap": o card afunda um pouco enquanto está pressionado.
+        press = Gtk.GestureClick(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        press.connect("pressed", lambda *_a: card.add_css_class("pressed"))
+        press.connect("released", lambda *_a: card.remove_css_class("pressed"))
+        press.connect("stopped", lambda *_a: card.remove_css_class("pressed"))
+        card.add_controller(press)
 
         button = Gtk.Button(hexpand=True)
         inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
@@ -208,15 +300,27 @@ class WeekView(Gtk.Box):
 
         check = Gtk.CheckButton(active=entry.status == "done", valign=Gtk.Align.START,
                                 tooltip_text=_("Marcar como feito"))
-        check.connect("toggled", self._on_check, entry.id)
+        check.connect("toggled", self._on_check, entry.id, card)
 
         card.append(button)
         card.append(check)
         return card
 
-    def _on_check(self, check: Gtk.CheckButton, entry_id: int) -> None:
-        self.win.db.set_entry_status(entry_id, "done" if check.get_active() else "planned")
-        self.win.refresh_later()
+    def _on_check(self, check: Gtk.CheckButton, entry_id: int, card: Gtk.Widget) -> None:
+        """Marca/desmarca sem remontar a semana: o card esmaece e o ✓ dá um "pop"."""
+        status = "done" if check.get_active() else "planned"
+        self.win.db.set_entry_status(entry_id, status)
+        for e in self.entries:
+            if e.id == entry_id:
+                e.status = status
+        card.remove_css_class("enter")
+        for s in ("planned", "done", "skipped"):
+            card.remove_css_class(s)
+        card.add_css_class(status)
+        if status == "done":
+            card.add_css_class("just-done")
+            GLib.timeout_add(motion.SLOW + 200, lambda: card.remove_css_class("just-done") or False)
+        self._update_stats(animate=True)
 
     # ---------- diálogos ----------
 

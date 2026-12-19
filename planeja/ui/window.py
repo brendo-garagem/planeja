@@ -22,6 +22,8 @@ class PlanejaWindow(Adw.ApplicationWindow):
         self.theme = app.theme
 
         self.stack = Adw.ViewStack()
+        if hasattr(self.stack, "set_enable_transitions"):  # libadwaita 1.7+: troca de aba com crossfade
+            self.stack.set_enable_transitions(True)
         self.week_view = WeekView(self)
         self.activities_view = ActivitiesView(self)
         self.stack.add_titled(self.week_view, "week", _("Semana"))

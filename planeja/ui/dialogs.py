@@ -241,6 +241,7 @@ class EntryDialog(Adw.Dialog):
             entry_id = self.entry.id
         else:
             entry_id = db.add_entry(act.id, date, start, duration)
+            self.week_view.highlight_ids = {entry_id}  # o bloco novo entra animado
 
         clash = [
             e for e in db.entries_between(date, date)
@@ -432,6 +433,7 @@ class SuggestionsDialog(Adw.Dialog):
             if check.get_active()
         ]
         self.close()
+        self.win.week_view.highlight_ids = set(ids)  # os blocos confirmados entram em cascata
         self.win.refresh()
 
         def undo():

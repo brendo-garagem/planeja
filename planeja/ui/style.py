@@ -10,6 +10,7 @@ import re
 from gi.repository import Adw, Gdk, Gtk
 
 from planeja.db import ACTIVITY_COLORS
+from planeja.ui import motion
 
 BRAND = "#ffd23f"
 ON_BRAND = "#131313"
@@ -17,11 +18,11 @@ ON_BRAND = "#131313"
 PALETTES = {
     "light": {
         "bg": "#f4f4f1", "surface": "#ffffff", "ink": "#131313", "muted": "#5f5f5a",
-        "line": "#dcdcd6", "danger": "#c42b1c", "tint": 0.16, "scrim": "rgba(0,0,0,0.5)",
+        "line": "#dcdcd6", "danger": "#c42b1c", "tint": 0.16, "tint_hover": 0.08, "card_muted": "#5f5f5a", "scrim": "rgba(0,0,0,0.5)",
     },
     "dark": {
         "bg": "#111111", "surface": "#1b1b1b", "ink": "#f2f2ee", "muted": "#a3a39d",
-        "line": "#2e2e2c", "danger": "#ff7a66", "tint": 0.22, "scrim": "rgba(0,0,0,0.6)",
+        "line": "#2e2e2c", "danger": "#ff7a66", "tint": 0.34, "tint_hover": 0.08, "card_muted": "#d2d2cc", "scrim": "rgba(0,0,0,0.6)",
     },
 }
 
@@ -100,9 +101,9 @@ toast button {{ background-color: {BRAND}; color: {ON_BRAND}; border-radius: 999
 button.add-btn {{ color: {p['muted']}; font-weight: 500; padding: 4px 2px; min-height: 28px; }}
 
 /* cartão de bloco */
-.entry-card {{ border-radius: 6px; padding: 10px 10px 10px 12px; }}
-.entry-card > button {{ padding: 0; min-height: 0; background: none; box-shadow: none; }}
-.entry-card .entry-time {{ font-size: 12px; font-weight: 500; color: {p['muted']}; font-feature-settings: "tnum"; }}
+.entry-card {{ border-radius: 6px; padding: 10px 10px 10px 12px; transition: background-color 120ms ease-out; }}
+.entry-card > button, .entry-card > button:hover, .entry-card > button:active {{ padding: 0; min-height: 0; background: none; box-shadow: none; }}
+.entry-card .entry-time {{ font-size: 12px; font-weight: 500; color: {p['card_muted']}; font-feature-settings: "tnum"; }}
 .entry-card .entry-title {{ font-weight: 600; }}
 .entry-card check {{ border-radius: 999px; min-width: 16px; min-height: 16px; background: none; box-shadow: inset 0 0 0 1.5px {p['muted']}; }}
 .entry-card check:checked {{ background-color: {p['ink']}; color: {p['bg']}; box-shadow: none; }}
@@ -141,7 +142,7 @@ class Theme:
         self.reload()
 
     def reload(self) -> None:
-        self.base.load_from_string(_app_css(current_palette()))
+        self.base.load_from_string(_app_css(current_palette()) + motion.css())
         self.update_activities(self._activities)
 
     def update_activities(self, activities) -> None:
@@ -151,8 +152,11 @@ class Theme:
         for a in self._activities:
             color = a.color if _HEX.match(a.color or "") else "#3b6cf6"
             tint = _mix(color, p["surface"], p["tint"])
+            # Hover: o card "acende" um pouco (mais da cor da atividade).
+            hover = _mix(color, p["surface"], p["tint"] + p["tint_hover"])
             rules.append(
                 f".act-{a.id} {{ background-color: {tint}; }}"
+                f".entry-card.act-{a.id}:hover {{ background-color: {hover}; }}"
                 f".mark-{a.id}, .dot-{a.id} {{ background-color: {color}; }}"
             )
         self.acts.load_from_string("\n".join(rules))
