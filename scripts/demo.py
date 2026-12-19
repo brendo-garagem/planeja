@@ -32,9 +32,20 @@ ROUTINE = [
 ]
 
 
-def fill(db: Database, today: dt.date, weeks: int = 4, seed: int = 7) -> None:
+DEMO_COLORS = {
+    "Exercício": "#e83f8b", "Cozinhar": "#f2542d", "Lavar banheiro": "#3b6cf6",
+    "Limpar a casa": "#0f9d94", "Mercado": "#2fa84f", "Lavar roupa": "#9b5de5",
+}
+
+
+def fill(db: Database, today: dt.date, weeks: int = 5, seed: int = 7) -> None:
+    """Rotina fictícia; 5 semanas para o algoritmo (que exige 1 mês) já ter o que aprender."""
     rnd = random.Random(seed)
-    ids = {a.name: a.id for a in db.activities()}
+    ids = {}
+    for name, *_rest in ROUTINE:
+        if name not in ids:
+            found = db.find_activity(name)
+            ids[name] = found.id if found else db.add_activity(name, _rest[2], DEMO_COLORS[name])
     this_week = week_start(today)
     for w in range(weeks, -1, -1):
         monday = this_week - dt.timedelta(weeks=w)

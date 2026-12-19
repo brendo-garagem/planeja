@@ -83,6 +83,23 @@ class LearnHabitsTest(unittest.TestCase):
         self.assertEqual(learn_habits([e(COOK, 0, 0, 720)], TARGET), [])  # própria semana-alvo
 
 
+class ReadinessTest(unittest.TestCase):
+    def test_needs_four_planned_weeks(self):
+        from planeja.suggest import is_ready, planned_weeks
+
+        hist = [e(COOK, w, 0, 720) for w in (1, 2, 3)]
+        self.assertEqual(planned_weeks(hist, TARGET), 3)
+        self.assertFalse(is_ready(hist, TARGET))
+        hist.append(e(COOK, 5, 2, 720))  # semanas não precisam ser seguidas
+        self.assertTrue(is_ready(hist, TARGET))
+
+    def test_target_week_itself_does_not_count(self):
+        from planeja.suggest import planned_weeks
+
+        hist = [e(COOK, w, 0, 720) for w in (0, 1)]
+        self.assertEqual(planned_weeks(hist, TARGET), 1)
+
+
 class SuggestWeekTest(unittest.TestCase):
     def test_dates_land_in_target_week(self):
         hist = [e(COOK, w, 3, 720) for w in (1, 2)]

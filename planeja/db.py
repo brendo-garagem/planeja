@@ -34,13 +34,15 @@ CREATE INDEX IF NOT EXISTS entry_date ON entry(date);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 """
 
-DEFAULT_ACTIVITIES = [
-    ("Cozinhar", 60, "#f2542d"),
-    ("Limpar a casa", 90, "#0f9d94"),
-    ("Lavar banheiro", 40, "#3b6cf6"),
-    ("Lavar roupa", 30, "#9b5de5"),
-    ("Mercado", 60, "#2fa84f"),
-    ("Exercício", 45, "#e83f8b"),
+# O app começa em branco: a pessoa escreve o que precisa fazer.
+# Estas eram as atividades que a v0.1 criava sozinha; a migração remove as que
+# nunca foram usadas.
+LEGACY_SEED = {"Cozinhar", "Limpar a casa", "Lavar banheiro", "Lavar roupa", "Mercado", "Exercício"}
+
+# Paleta do seletor de cor, na ordem em que aparece (e em que é sugerida).
+ACTIVITY_COLORS = [
+    "#f2542d", "#ff9f1c", "#ffd23f", "#2fa84f", "#0f9d94",
+    "#00a6fb", "#3b6cf6", "#9b5de5", "#e83f8b", "#8d6e63", "#6c757d",
 ]
 
 # Paleta da identidade v1 → v3. Só troca cores que o usuário não personalizou.
@@ -89,7 +91,7 @@ def default_db_path() -> Path:
 
 
 class Database:
-    def __init__(self, path: str | Path | None = None, seed: bool = True):
+    def __init__(self, path: str | Path | None = None):
         if path is None:
             path = default_db_path()
         if str(path) != ":memory:":
@@ -98,9 +100,20 @@ class Database:
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA foreign_keys = ON")
         self.conn.executescript(SCHEMA)
-        if seed:
-            self._seed_once()
         self._migrate_palette()
+        self._remove_unused_seed()
+
+    def _remove_unused_seed(self) -> None:
+        """Bancos criados pela v0.1 vinham com 6 atividades prontas; remove as nunca usadas."""
+        if not self.conn.execute("SELECT 1 FROM meta WHERE key='seeded'").fetchone():
+            return
+        with self.conn:
+            for name in LEGACY_SEED:
+                self.conn.execute(
+                    "DELETE FROM activity WHERE name=? AND id NOT IN (SELECT activity_id FROM entry)",
+                    (name,),
+                )
+            self.conn.execute("DELETE FROM meta WHERE key='seeded'")
 
     def _migrate_palette(self) -> None:
         if self.conn.execute("SELECT 1 FROM meta WHERE key='palette' AND value='v3'").fetchone():
@@ -112,18 +125,6 @@ class Database:
 
     def close(self) -> None:
         self.conn.close()
-
-    def _seed_once(self) -> None:
-        row = self.conn.execute("SELECT value FROM meta WHERE key='seeded'").fetchone()
-        if row:
-            return
-        with self.conn:
-            for name, dur, color in DEFAULT_ACTIVITIES:
-                self.conn.execute(
-                    "INSERT INTO activity(name, duration_min, color) VALUES (?,?,?)",
-                    (name, dur, color),
-                )
-            self.conn.execute("INSERT INTO meta(key, value) VALUES ('seeded', '1')")
 
     # ---------- atividades ----------
 
@@ -145,6 +146,38 @@ class Database:
                 (name.strip(), int(duration_min), color),
             )
         return cur.lastrowid
+
+    def find_activity(self, name: str) -> Activity | None:
+        """Atividade com esse nome (sem diferenciar maiúsculas); prefere as ativas."""
+        key = name.strip().casefold()
+        if not key:
+            return None
+        matches = [a for a in self.activities(include_archived=True) if a.name.casefold() == key]
+        matches.sort(key=lambda a: a.archived)
+        return matches[0] if matches else None
+
+    def unarchive_activity(self, activity_id: int) -> None:
+        with self.conn:
+            self.conn.execute("UPDATE activity SET archived=0 WHERE id=?", (activity_id,))
+
+    def next_free_color(self) -> str:
+        used = {a.color.lower() for a in self.activities()}
+        for color in ACTIVITY_COLORS:
+            if color not in used:
+                return color
+        return ACTIVITY_COLORS[len(used) % len(ACTIVITY_COLORS)]
+
+    # ---------- preferências (tabela meta) ----------
+
+    def setting(self, key: str, default: str) -> str:
+        row = self.conn.execute("SELECT value FROM meta WHERE key=?", (f"pref:{key}",)).fetchone()
+        return row["value"] if row else default
+
+    def set_setting(self, key: str, value: str) -> None:
+        with self.conn:
+            self.conn.execute(
+                "INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)", (f"pref:{key}", str(value))
+            )
 
     def update_activity(self, activity_id: int, name: str, duration_min: int, color: str) -> None:
         with self.conn:

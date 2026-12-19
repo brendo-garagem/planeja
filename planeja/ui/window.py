@@ -6,6 +6,7 @@ from typing import Callable
 from gi.repository import Adw, Gio, GLib, Gtk
 
 from planeja import APP_ID
+from planeja.i18n import _
 from planeja.db import Database
 from planeja.ui.activities_view import ActivitiesView
 from planeja.ui.week_view import WeekView
@@ -23,8 +24,8 @@ class PlanejaWindow(Adw.ApplicationWindow):
         self.stack = Adw.ViewStack()
         self.week_view = WeekView(self)
         self.activities_view = ActivitiesView(self)
-        self.stack.add_titled(self.week_view, "week", "Semana")
-        self.stack.add_titled(self.activities_view, "activities", "Atividades")
+        self.stack.add_titled(self.week_view, "week", _("Semana"))
+        self.stack.add_titled(self.activities_view, "activities", _("Atividades"))
 
         brand = Gtk.Box(spacing=10, margin_start=10)
         # rodando da pasta: arquivo do projeto; no Snap/instalado: tema de ícones
@@ -33,8 +34,15 @@ class PlanejaWindow(Adw.ApplicationWindow):
         brand.append(icon)
         brand.append(Gtk.Label(label="planejá", css_classes=["wordmark"]))
 
+        menu = Gio.Menu()
+        menu.append(_("Preferências"), "app.preferences")
+        menu.append(_("Sair"), "app.quit")
+        menu_btn = Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu,
+                                  tooltip_text=_("Menu"), primary=True)
+
         header = Adw.HeaderBar()
         header.pack_start(brand)
+        header.pack_end(menu_btn)
         header.set_title_widget(
             Adw.InlineViewSwitcher(stack=self.stack, display_mode=Adw.InlineViewSwitcherDisplayMode.LABELS)
         )
@@ -62,6 +70,12 @@ class PlanejaWindow(Adw.ApplicationWindow):
         self.week_view.refresh()
         self.activities_view.refresh()
 
+    def on_account_changed(self) -> None:
+        """Hoje só as Preferências mostram a conta; ponto de entrada para a sincronização."""
+        dialog = self.get_visible_dialog()
+        if dialog is not None and hasattr(dialog, "refresh_account"):
+            dialog.refresh_account()
+
     def refresh_later(self) -> None:
         """Atualiza fora do handler atual (o widget que disparou será destruído)."""
         GLib.idle_add(lambda: self.refresh() and False)
@@ -69,6 +83,6 @@ class PlanejaWindow(Adw.ApplicationWindow):
     def toast(self, text: str, undo: Callable[[], None] | None = None) -> None:
         toast = Adw.Toast(title=text, timeout=4)
         if undo:
-            toast.set_button_label("Desfazer")
+            toast.set_button_label(_("Desfazer"))
             toast.connect("button-clicked", lambda *_: (undo(), self.refresh()))
         self.toast_overlay.add_toast(toast)

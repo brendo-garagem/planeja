@@ -9,6 +9,8 @@ import re
 
 from gi.repository import Adw, Gdk, Gtk
 
+from planeja.db import ACTIVITY_COLORS
+
 BRAND = "#ffd23f"
 ON_BRAND = "#131313"
 
@@ -24,6 +26,12 @@ PALETTES = {
 }
 
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def check_color(hexcolor: str) -> str:
+    """Cor do ✓ dentro de uma bolinha de cor: escuro sobre cores claras, branco sobre as demais."""
+    r, g, b = (int(hexcolor[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    return "#131313" if 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55 else "#ffffff"
 
 
 def current_palette() -> dict:
@@ -59,6 +67,7 @@ check:checked, radio:checked {{ background-color: {p['ink']}; color: {p['bg']}; 
 button.suggested-action {{ background-color: {BRAND}; color: {ON_BRAND}; font-weight: 700; }}
 button.suggested-action:hover {{ background-color: shade({BRAND}, 1.04); }}
 button.outline {{ background-color: {p['surface']}; border: 1px solid {p['line']}; border-radius: 6px; min-height: 34px; min-width: 34px; font-weight: 600; }}
+button.outline.pill {{ border-radius: 999px; min-height: 44px; }}
 button.outline:hover {{ background-color: shade({p['surface']}, 0.97); }}
 
 /* aviso de Desfazer */
@@ -66,6 +75,7 @@ toast {{ background-color: {p['ink']}; color: {p['bg']}; border-radius: 999px; f
 toast button {{ background-color: {BRAND}; color: {ON_BRAND}; border-radius: 999px; font-weight: 700; }}
 
 /* marca */
+.welcome-title {{ font-size: 30px; font-weight: 800; font-variation-settings: "wdth" 112, "wght" 800; letter-spacing: -0.5px; }}
 .wordmark {{ font-size: 18px; font-weight: 800; font-variation-settings: "wdth" 125, "wght" 800; letter-spacing: -0.5px; }}
 
 /* rótulos em caixa alta */
@@ -98,6 +108,21 @@ button.add-btn {{ color: {p['muted']}; font-weight: 500; padding: 4px 2px; min-h
 .entry-card check:checked {{ background-color: {p['ink']}; color: {p['bg']}; box-shadow: none; }}
 .entry-card.done {{ opacity: 0.55; }}
 .entry-card.skipped .entry-title {{ text-decoration-line: line-through; text-decoration-color: {p['danger']}; }}
+button.swatch {{ min-width: 36px; min-height: 36px; padding: 0; border-radius: 999px; border: none; box-shadow: none; transition: transform 120ms ease-out, box-shadow 120ms ease-out; }}
+button.swatch image {{ opacity: 0; }}
+button.swatch:hover {{ transform: scale(1.12); box-shadow: 0 0 0 2px {p['bg']}, 0 0 0 4px alpha({p['ink']}, 0.22); }}
+button.swatch:hover:not(:checked) image {{ opacity: 0.45; }}
+button.swatch:checked image {{ opacity: 1; }}
+button.swatch:checked, button.swatch:checked:hover {{ box-shadow: 0 0 0 2px {p['bg']}, 0 0 0 4px {p['ink']}; }}
+button.swatch:active {{ transform: scale(0.94); }}
+button.swatch:focus-visible {{ outline: 2px solid {p['ink']}; outline-offset: 3px; }}
+button.swatch-custom {{ background-color: transparent; border: 1.5px dashed {p['muted']}; color: {p['muted']}; }}
+button.swatch-custom image {{ opacity: 1; }}
+button.swatch-custom:hover {{ background-color: alpha({p['ink']}, 0.08); border: 1.5px solid {p['ink']}; color: {p['ink']}; box-shadow: none; }}
+button.swatch-custom:hover image {{ opacity: 1; }}
+{"".join(f".swatch-{i} {{ background-color: {c}; }} .swatch-{i}:hover {{ background-color: shade({c}, 0.92); }} .swatch-{i} image {{ color: {check_color(c)}; }}" for i, c in enumerate(ACTIVITY_COLORS))}
+button.chip {{ border-radius: 999px; padding: 4px 12px; min-height: 28px; background-color: {p['surface']}; border: 1px solid {p['line']}; font-weight: 500; }}
+button.chip:hover {{ background-color: shade({p['surface']}, 0.96); }}
 .mark {{ min-width: 8px; min-height: 8px; border-radius: 2px; }}
 .color-dot {{ min-width: 12px; min-height: 12px; border-radius: 2px; }}
 """

@@ -1,21 +1,12 @@
-"""Funções de data e hora usadas no app inteiro (sem GTK)."""
+"""Funções de data e hora usadas no app inteiro (sem GTK), no idioma do sistema."""
 
 from __future__ import annotations
 
 import datetime as dt
 import re
 
-WEEKDAYS_SHORT = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
-WEEKDAYS_LONG = [
-    "Segunda-feira",
-    "Terça-feira",
-    "Quarta-feira",
-    "Quinta-feira",
-    "Sexta-feira",
-    "Sábado",
-    "Domingo",
-]
-MONTHS_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+from planeja import i18n
+from planeja.i18n import _
 
 
 def week_start(day: dt.date) -> dt.date:
@@ -59,9 +50,17 @@ def parse_hm(text: str) -> int | None:
     return None
 
 
-WEEKDAYS_PLAIN = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"]
-MONTHS_LONG = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
-               "agosto", "setembro", "outubro", "novembro", "dezembro"]
+def weekday_name(day: dt.date) -> str:
+    """'Quarta' / 'Wednesday'."""
+    return i18n.WEEKDAYS[i18n.LANG][day.weekday()]
+
+
+def fmt_day_long(day: dt.date) -> str:
+    """'Quarta-feira, 23/12' / 'Wednesday, Dec 23'."""
+    name = i18n.WEEKDAYS_LONG[i18n.LANG][day.weekday()]
+    if i18n.LANG == "pt":
+        return f"{name}, {day.day:02d}/{day.month:02d}"
+    return f"{name}, {i18n.MONTHS_SHORT['en'][day.month - 1]} {day.day}"
 
 
 def week_numbers(start: dt.date) -> str:
@@ -74,22 +73,11 @@ def week_eyebrow(start: dt.date) -> str:
     """'SEMANA 52 · DEZEMBRO 2026' ou 'SEMANA 53 · DEZ 2026 – JAN 2027'."""
     end = start + dt.timedelta(days=6)
     num = start.isocalendar().week
+    months, short = i18n.MONTHS[i18n.LANG], i18n.MONTHS_SHORT[i18n.LANG]
     if start.month == end.month:
-        when = f"{MONTHS_LONG[start.month - 1]} {start.year}"
+        when = f"{months[start.month - 1]} {start.year}"
     elif start.year == end.year:
-        when = f"{MONTHS_SHORT[start.month - 1]} – {MONTHS_SHORT[end.month - 1]} {end.year}"
+        when = f"{short[start.month - 1]} – {short[end.month - 1]} {end.year}"
     else:
-        when = f"{MONTHS_SHORT[start.month - 1]} {start.year} – {MONTHS_SHORT[end.month - 1]} {end.year}"
-    return f"Semana {num} · {when}".upper()
-
-
-def fmt_week_title(start: dt.date) -> str:
-    end = start + dt.timedelta(days=6)
-    if start.month == end.month:
-        return f"{start.day}–{end.day} {MONTHS_SHORT[end.month - 1]} {end.year}"
-    if start.year == end.year:
-        return f"{start.day} {MONTHS_SHORT[start.month - 1]} – {end.day} {MONTHS_SHORT[end.month - 1]} {end.year}"
-    return (
-        f"{start.day} {MONTHS_SHORT[start.month - 1]} {start.year} – "
-        f"{end.day} {MONTHS_SHORT[end.month - 1]} {end.year}"
-    )
+        when = f"{short[start.month - 1]} {start.year} – {short[end.month - 1]} {end.year}"
+    return _("Semana {num} · {when}").format(num=num, when=when).upper()

@@ -1,0 +1,4 @@
+{
+  "client_id": "<ID do cliente App para computador>.apps.googleusercontent.com",
+  "client_secret": "<segredo do cliente>"
+}

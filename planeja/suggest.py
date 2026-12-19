@@ -16,6 +16,7 @@ from planeja.timeutil import week_start
 
 # Limiares ajustáveis após uso real.
 WINDOW_WEEKS = 8  # quantas semanas para trás olhar
+MIN_HISTORY_WEEKS = 4  # o algoritmo só roda com pelo menos 1 mês planejado antes
 DECAY = 0.85  # peso de uma semana com k semanas de idade = DECAY ** k
 CLUSTER_GAP_MIN = 60  # horários até essa distância são o "mesmo hábito"
 MIN_FREQUENCY = 0.5  # fração (ponderada) das semanas em que o hábito precisa aparecer
@@ -66,6 +67,16 @@ def _weighted_median(pairs: list[tuple[float, float]]) -> float:
         if acc >= half:
             return value
     return pairs[-1][0]
+
+
+def planned_weeks(history: Iterable[Entry], target_week: dt.date) -> int:
+    """Quantas semanas antes da semana-alvo têm pelo menos um bloco planejado."""
+    target_week = week_start(target_week)
+    return len({week_start(e.date) for e in history if e.date < target_week})
+
+
+def is_ready(history: Iterable[Entry], target_week: dt.date) -> bool:
+    return planned_weeks(history, target_week) >= MIN_HISTORY_WEEKS
 
 
 def learn_habits(history: Iterable[Entry], target_week: dt.date) -> list[Habit]:

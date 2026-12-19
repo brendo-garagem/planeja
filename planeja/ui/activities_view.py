@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from gi.repository import Adw, Gtk
 
+from planeja.i18n import _
 from planeja.timeutil import fmt_duration
 from planeja.ui.dialogs import ActivityDialog
 
@@ -13,14 +14,14 @@ class ActivitiesView(Adw.PreferencesPage):
         self.rows: list[Gtk.Widget] = []
 
         self.group = Adw.PreferencesGroup(
-            title="Atividades fixas",
-            description=(
-                "Tarefas que se repetem, com duração já definida. "
-                "Elas aparecem ao montar a semana e alimentam as sugestões."
+            title=_("Suas atividades"),
+            description=_(
+                "Tudo o que você já escreveu no planner, com a cor e a duração padrão. "
+                "Toque em uma para mudar o nome, a cor ou a duração."
             ),
         )
         add_btn = Gtk.Button(css_classes=["flat"], valign=Gtk.Align.CENTER)
-        add_btn.set_child(Adw.ButtonContent(icon_name="list-add-symbolic", label="Nova"))
+        add_btn.set_child(Adw.ButtonContent(icon_name="list-add-symbolic", label=_("Nova")))
         add_btn.connect("clicked", lambda *_: ActivityDialog(self.win).present(self.win))
         self.group.set_header_suffix(add_btn)
         self.add(self.group)
@@ -32,7 +33,7 @@ class ActivitiesView(Adw.PreferencesPage):
 
         activities = self.win.db.activities()
         if not activities:
-            row = Adw.ActionRow(title="Nenhuma atividade ainda. Clique em “Nova”.", use_markup=False)
+            row = Adw.ActionRow(title=_("Nada aqui ainda. As atividades aparecem quando você escreve um bloco na semana."), use_markup=False)
             self.group.add(row)
             self.rows.append(row)
             return
@@ -40,7 +41,7 @@ class ActivitiesView(Adw.PreferencesPage):
         for act in activities:
             row = Adw.ActionRow(
                 title=act.name,
-                subtitle=f"Duração padrão: {fmt_duration(act.duration_min)}",
+                subtitle=_("Duração padrão: {duration}").format(duration=fmt_duration(act.duration_min)),
                 use_markup=False,
                 activatable=True,
             )

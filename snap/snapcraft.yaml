@@ -1,17 +1,27 @@
 name: planeja
 title: Planejá
 base: core24
-version: '0.1.0'
-summary: Planner semanal que aprende a sua rotina
+version: '0.2.0'
+summary: A weekly planner that learns your routine
 description: |
-  O Planejá organiza a semana da casa e da rotina em sete colunas. Você cadastra
-  as atividades fixas uma vez (cozinhar, limpar a casa, lavar o banheiro,
-  mercado…), cada uma com a sua duração, e monta a semana com poucos cliques.
+  Planejá is a blank weekly planner. Write down whatever you need to do, on the
+  day and time you choose, and give each thing a color to organize your week.
 
-  A partir da segunda semana, o Planejá aprende os horários em que você costuma
-  fazer cada coisa e sugere a semana pronta. É só revisar e confirmar.
+  After one month of planning, Planejá understands your routine and suggests
+  next week already filled in. You only review and confirm. Reminders with
+  sound themes let you know before each block. Portuguese or English,
+  following your system language. Everything stays on your computer.
 
-  Tudo fica no seu computador: sem conta e sem nuvem.
+  ---
+
+  O Planejá é um planner semanal em branco. Escreva o que você precisa fazer,
+  no dia e no horário que quiser, e dê uma cor para cada coisa para organizar
+  a semana.
+
+  Depois de um mês planejando, o Planejá entende a sua rotina e sugere a
+  próxima semana já preenchida. Você só revisa e confirma. Lembretes com temas
+  de som avisam antes de cada bloco. Em português ou inglês, conforme o idioma
+  do sistema. Tudo fica no seu computador.
 license: GPL-3.0-or-later
 grade: stable
 confinement: strict
@@ -30,6 +40,14 @@ apps:
     extensions: [gnome]
     common-id: io.github.brendo_garagem.Planeja
     desktop: usr/share/applications/io.github.brendo_garagem.Planeja.desktop
+    # "Abrir ao entrar no computador": o app grava este arquivo em
+    # $SNAP_USER_DATA/.config/autostart quando a opção é ligada.
+    autostart: io.github.brendo_garagem.Planeja.desktop
+    plugs:
+      - audio-playback  # som dos lembretes
+      - network  # login (Supabase)
+      - network-bind  # recebe a volta do navegador em 127.0.0.1 depois do login
+      - password-manager-service  # guarda o login no chaveiro; sem ela, usa um arquivo protegido
     environment:
       PYTHONPATH: $SNAP/app:$SNAP/usr/lib/python3/dist-packages
 
@@ -47,12 +65,14 @@ parts:
     organize:
       planeja: app/planeja
       data/fonts: app/data/fonts
+      data/sounds: app/data/sounds
       data/io.github.brendo_garagem.Planeja.svg: usr/share/icons/hicolor/scalable/apps/io.github.brendo_garagem.Planeja.svg
       data/io.github.brendo_garagem.Planeja.desktop: usr/share/applications/io.github.brendo_garagem.Planeja.desktop
       data/io.github.brendo_garagem.Planeja.metainfo.xml: usr/share/metainfo/io.github.brendo_garagem.Planeja.metainfo.xml
     stage:
       - app/planeja
       - app/data/fonts
+      - app/data/sounds
       - usr/share/icons
       - usr/share/applications
       - usr/share/metainfo

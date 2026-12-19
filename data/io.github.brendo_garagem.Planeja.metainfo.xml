@@ -2,7 +2,8 @@
 <component type="desktop-application">
   <id>io.github.brendo_garagem.Planeja</id>
   <name>Planejá</name>
-  <summary>Planner semanal que aprende a sua rotina</summary>
+  <summary>A weekly planner that learns your routine</summary>
+  <summary xml:lang="pt-BR">Planner semanal que aprende a sua rotina</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <developer id="io.github.brendo_garagem">
@@ -11,20 +12,38 @@
 
   <description>
     <p>
-      O Planejá organiza a semana da casa e da rotina em sete colunas. Você cadastra as
-      atividades fixas uma vez (cozinhar, limpar a casa, lavar o banheiro, mercado…), cada
-      uma com a sua duração, e monta a semana com poucos cliques.
+      Planejá is a blank weekly planner. Write down whatever you need to do, on the day and
+      time you choose, and give each thing a color to organize your week your way.
+    </p>
+    <p xml:lang="pt-BR">
+      O Planejá é um planner semanal em branco. Escreva o que você precisa fazer, no dia e no
+      horário que quiser, e dê uma cor para cada coisa para organizar a semana do seu jeito.
     </p>
     <p>
-      A partir da segunda semana, o Planejá aprende os horários em que você costuma fazer
-      cada coisa e sugere a semana pronta. É só revisar e confirmar.
+      After one month of planning, Planejá understands your routine: it notices what you
+      usually do on each day of the week, and at what time, and suggests next week already
+      filled in. You only review and confirm. Before that first month, it just learns.
+    </p>
+    <p xml:lang="pt-BR">
+      Depois de um mês planejando, o Planejá entende a sua rotina: ele percebe o que você
+      costuma fazer em cada dia da semana, e em que horário, e sugere a próxima semana já
+      preenchida. Você só revisa e confirma. Antes desse primeiro mês, ele só aprende.
     </p>
     <ul>
-      <li>Atividades fixas com duração e cor próprias</li>
-      <li>Semana em grade, com o dia de hoje em destaque</li>
-      <li>Sugestão da semana a partir do seu histórico, com aviso de conflito de horário</li>
-      <li>Blocos feitos e pulados, com Desfazer</li>
-      <li>Tudo fica no seu computador: sem conta, sem nuvem</li>
+      <li>Write any task, no fixed list</li>
+      <li xml:lang="pt-BR">Escreva qualquer tarefa, sem lista pronta</li>
+      <li>Colors to organize your week</li>
+      <li xml:lang="pt-BR">Cores para organizar a semana</li>
+      <li>Reminders before each block, with three sound themes</li>
+      <li xml:lang="pt-BR">Lembretes antes de cada bloco, com três temas de som</li>
+      <li>Week suggestions after one month of planning, with overlap warnings</li>
+      <li xml:lang="pt-BR">Sugestão da semana depois de um mês planejando, com aviso de conflito de horário</li>
+      <li>Done and skipped blocks, with undo</li>
+      <li xml:lang="pt-BR">Blocos feitos e pulados, com Desfazer</li>
+      <li>In Portuguese or English, following your system language</li>
+      <li xml:lang="pt-BR">Em português ou inglês, conforme o idioma do sistema</li>
+      <li>Everything stays on your computer</li>
+      <li xml:lang="pt-BR">Tudo fica no seu computador</li>
     </ul>
   </description>
 
@@ -32,20 +51,29 @@
 
   <screenshots>
     <screenshot type="default">
-      <caption>A semana com o dia de hoje em destaque</caption>
+      <caption>Your week, with today highlighted</caption>
+      <caption xml:lang="pt-BR">A semana com o dia de hoje em destaque</caption>
       <image>https://raw.githubusercontent.com/brendo-garagem/planeja/main/data/screenshots/semana.png</image>
     </screenshot>
     <screenshot>
-      <caption>Sugestões da semana: tudo pré-marcado, só confirmar</caption>
+      <caption>Write any task and pick a color</caption>
+      <caption xml:lang="pt-BR">Escreva qualquer tarefa e escolha uma cor</caption>
+      <image>https://raw.githubusercontent.com/brendo-garagem/planeja/main/data/screenshots/novo-bloco.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>After one month, the week comes suggested: just confirm</caption>
+      <caption xml:lang="pt-BR">Depois de um mês, a semana vem sugerida: é só confirmar</caption>
       <image>https://raw.githubusercontent.com/brendo-garagem/planeja/main/data/screenshots/sugestoes.png</image>
     </screenshot>
     <screenshot>
-      <caption>Tema escuro</caption>
-      <image>https://raw.githubusercontent.com/brendo-garagem/planeja/main/data/screenshots/semana-escuro.png</image>
+      <caption>Reminders with sound themes</caption>
+      <caption xml:lang="pt-BR">Lembretes com temas de som</caption>
+      <image>https://raw.githubusercontent.com/brendo-garagem/planeja/main/data/screenshots/preferencias.png</image>
     </screenshot>
     <screenshot>
-      <caption>Atividades fixas</caption>
-      <image>https://raw.githubusercontent.com/brendo-garagem/planeja/main/data/screenshots/atividades.png</image>
+      <caption>Dark theme</caption>
+      <caption xml:lang="pt-BR">Tema escuro</caption>
+      <image>https://raw.githubusercontent.com/brendo-garagem/planeja/main/data/screenshots/semana-escuro.png</image>
     </screenshot>
   </screenshots>
 
@@ -59,10 +87,13 @@
   </categories>
   <keywords>
     <keyword>planner</keyword>
-    <keyword>agenda</keyword>
-    <keyword>rotina</keyword>
-    <keyword>tarefas</keyword>
-    <keyword>semana</keyword>
+    <keyword>weekly</keyword>
+    <keyword>routine</keyword>
+    <keyword>tasks</keyword>
+    <keyword xml:lang="pt-BR">agenda</keyword>
+    <keyword xml:lang="pt-BR">rotina</keyword>
+    <keyword xml:lang="pt-BR">tarefas</keyword>
+    <keyword xml:lang="pt-BR">semana</keyword>
   </keywords>
 
   <content_rating type="oars-1.1"/>
@@ -81,9 +112,14 @@
   </branding>
 
   <releases>
+    <release version="0.2.0" date="2026-12-19">
+      <description>
+        <p>Blank planner with colors, reminders with sound themes, week suggestions after one month of planning, and Portuguese and English.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-19">
       <description>
-        <p>Primeira versão: semana em grade, atividades fixas e sugestão da semana a partir do histórico.</p>
+        <p>First version.</p>
       </description>
     </release>
   </releases>
